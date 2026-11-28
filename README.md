@@ -1,63 +1,135 @@
-# HA Card Template
+# Light Controls Row
 
-![Illustrative preview of the example card](docs/preview.svg)
+An entity row for lights in Home Assistant's `entities` card: the toggle, plus brightness, color temperature, hue and saturation sliders, a color picker, an effect list and your own quick buttons, right under the row. No dependencies, one JavaScript file.
 
-Reusable starter for Home Assistant Lovelace custom cards. **This repository is a development template, not a finished card for the HACS catalog.**
+It reads what the light supports (`supported_color_modes`, the Kelvin range, the effect list) and only shows controls that make sense for that light: a dimmer gets a brightness slider, a tunable white light also gets temperature, a color light can get hue/saturation and a picker. Controls appear while the light is on and disappear when it turns off.
 
-## Features
-- Minimal working custom card and visual editor with entity selection, accent color and name visibility.
-- Seven languages: English, Spanish, Portuguese, French, German, Italian and Dutch.
-- Responsive styling using Home Assistant theme variables, HTML escaping and safe unavailable states.
-- `hacs.json`, HACS validation workflow, Node.js syntax and smoke tests.
-- `main` for reviewed code; `develop` for changes.
+![Light Controls Row in a mocked dashboard](https://raw.githubusercontent.com/JUDESTRAHM/lovelace-light-controls-row/main/screenshot.png)
 
-## Create a new card
-1. Click **Use this template** (repository owner must enable **Template repository** in Settings).
-2. Follow [New project checklist](docs/NEW_PROJECT.md) to rename the card, editor, resource and tests.
-3. Replace sample functionality, customize the editor, document the configuration and test on Home Assistant.
-4. Validate using `node --check ha-card-template.js` and `node --test tests/card.test.cjs`.
-5. Publish a release and request inclusion in HACS **only for the finished, validated project**.
+_Above: rendered from a mocked `hass` object in a test page (see `test/`)._
 
-### Example configuration
+![Light Controls Row in Home Assistant 2026.11 with the demo lights](https://raw.githubusercontent.com/JUDESTRAHM/lovelace-light-controls-row/main/screenshot-ha.png)
+
+_Above: a real Home Assistant 2026.11 instance with the demo integration lights._
+
+## Install
+
+HACS: open HACS, search for "Light Controls Row" under Frontend, download, reload the browser.
+
+Manual: copy `light-controls-row.js` to `config/www/`, then add a dashboard resource `/local/light-controls-row.js` of type `JavaScript module`.
+
+## Use
+
+This is a row, so it goes inside an `entities` card (YAML):
+
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+type: entities
+title: Lights
+entities:
+  - type: custom:light-controls-row
+    entity: light.lamp
+  - type: custom:light-controls-row
+    entity: light.color_lamp
+    show_color_sliders: true
+    show_color_picker: true
+    buttons:
+      - name: Red
+        service_data:
+          color_name: red
+      - name: Movie
+        service_data:
+          brightness_pct: 15
 ```
-Load `ha-card-template.js` as a Lovelace JavaScript module before using the example card. No user-specific entities or credentials are included.
 
-## Scope
-The editor and sample entity card are functional starting points, **not** a complete block-based card builder. Reuse architectural patterns rather than copying XPeng/Snapmaker hardware-specific behavior. A future universal card is a separate project.
+| Key | Description |
+| --- | --- |
+| `entity` | Required. A `light.*` entity. |
+| `name`, `icon` | Optional overrides. The icon turns to the light's color while it is on (color lights only). |
+| `expand` | `on` (default): controls show while the light is on. `always`: controls always show (disabled while off). `tap`: a small arrow on the row opens and closes them. |
+| `show_brightness` | Default `true`. Brightness slider (1-100 %, sent as `brightness_pct`) for any dimmable light. |
+| `show_color_temp` | Default `true`. Color temperature slider in Kelvin, using the light's own min and max, for lights that support color temperature. |
+| `show_temp_buttons` | Default `true`. Warm (2700 K), Neutral (4000 K) and Cool (6000 K) buttons, clamped to the light's range; the one within 50 K of the current value is highlighted. |
+| `show_color_sliders` | Default `false`. Hue and saturation sliders for color lights. |
+| `show_color_picker` | Default `false`. A color picker for color lights (sends `rgb_color`). |
+| `show_effect` | Default `false`. An effect drop-down when the light has an effect list. |
+| `buttons` | Up to 12 buttons. Each has a `name` and `service_data`, which is sent to `light.turn_on` for this entity together with `entity_id`. |
 
----
+Tap the icon or name to open the light's more-info dialog. Sliders send their value when you release them, so dragging does not flood the light, and a state update arriving mid-drag will not move the slider under your finger.
 
-# Plantilla de tarjetas Home Assistant
+The camelCase spellings `showColorPicker`, `showColorSliders`, `showBrightness` and `showColorTemp` are accepted as aliases.
 
-Base reutilizable para desarrollar tarjetas personalizadas de Lovelace. **Este repositorio es una plantilla de desarrollo, no una tarjeta terminada para el catálogo de HACS.**
+There is no visual editor: Home Assistant's entities card edits custom rows as YAML.
 
-## Funciones
-- Tarjeta mínima y editor visual con selección de entidad, color de acento y visibilidad del nombre.
-- Siete idiomas: inglés, español, portugués, francés, alemán, italiano y neerlandés.
-- Diseño adaptable mediante variables de tema de Home Assistant, escape de HTML y gestión de estados no disponibles.
-- Configuración `hacs.json`, validación HACS, pruebas sintácticas y pruebas básicas Node.js.
-- Rama `main` para código revisado y `develop` para desarrollo.
+## Example dashboard
 
-## Crear una tarjeta nueva
-1. Pulsa **Use this template** (el propietario debe activar **Template repository** en Settings).
-2. Sigue la [lista de nuevo proyecto](docs/NEW_PROJECT.md) para renombrar tarjeta, editor, recurso y pruebas.
-3. Sustituye la lógica de ejemplo, personaliza el editor, documenta las opciones y prueba en Home Assistant.
-4. Ejecuta `node --check ha-card-template.js` y `node --test tests/card.test.cjs`.
-5. Publica una Release y solicita la inclusión en HACS **solo cuando el proyecto nuevo esté terminado y validado**.
+A small sample view you can paste into the raw configuration editor (replace the placeholder entity ids with your own):
 
-### Configuración de ejemplo
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+title: Lights
+path: lights
+type: sections
+max_columns: 1
+sections:
+  - type: grid
+    cards:
+      - type: entities
+        title: Living room
+        entities:
+          - type: custom:light-controls-row
+            entity: light.floor_lamp
+            show_color_sliders: true
+          - type: custom:light-controls-row
+            entity: light.ceiling
+          - type: custom:light-controls-row
+            entity: light.reading
+            expand: tap
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: climate.thermostat
+          - type: tile
+            entity: cover.garage_door
+          - type: tile
+            entity: lock.front_door
+          - type: tile
+            entity: media_player.tv
 ```
-Antes de usarla, añade `ha-card-template.js` como recurso JavaScript de Lovelace. No se incluyen entidades ni credenciales personales.
 
-## Alcance
-El editor y la tarjeta de ejemplo son puntos de partida funcionales, **no** un constructor completo de bloques. La futura tarjeta universal será un proyecto independiente.
+8 more ready-made views (living room, bedroom, kitchen, cameras, security, energy, mobile) are in the Home Dashboard Layout Pack ($9): https://dashpack.judestrahm.workers.dev/
+
+## Coming from `custom:light-entity-row`
+
+That row (`custom-cards/light-entity-row`) has not been updated since early 2023. It still depends on Polymer, which Home Assistant removed in 2023.5, and its issues report that it stopped working (#25), that the slider disappeared (#20) and that it refuses to update (#23, #22). This row is an independent rewrite that accepts the same option names, so most configs work after changing the type:
+
+1. Change `type: custom:light-entity-row` to `type: custom:light-controls-row`.
+2. Remove the old resource (or uninstall it in HACS) and install this one.
+3. Options:
+
+| Old option | Here |
+| --- | --- |
+| `entity`, `name`, `icon` | same |
+| `showColorPicker` | `show_color_picker` (the old spelling works too) |
+| `showColorSliders` | `show_color_sliders` (the old spelling works too) |
+| `buttons` with `name` and `service_data` | same |
+| temperature buttons | on by default (`show_temp_buttons`); values are my own (2700 / 4000 / 6000 K), not copied from the old row |
+| _(none)_ | new: `expand`, `show_brightness`, `show_color_temp`, `show_effect`, a Kelvin temperature slider |
+
+4. Check the look: the layout is similar in spirit but not pixel-identical, and the old option names come from its README, not from running it.
+
+This project is not affiliated with the author of that row.
+
+## Testing
+
+23 jsdom tests run against a mocked `hass` (`npm test`). The row was also loaded in a real Home Assistant 2026.11 with the demo lights: the brightness slider, hue slider and on/off toggle changed the real light states correctly (brightness 30 % became 76/255, hue 120 gave green RGB), the controls hid when the light turned off, and there were no console errors. Not tested: real hardware, or lights whose integration reports unusual color modes (for example xy-only lights, or Kelvin attributes missing); the effect drop-down and color picker were exercised in jsdom only, not in a real browser interaction.
+
+## Development
+
+```
+npm install
+npm test
+npm run screenshot
+```
+
+MIT licensed.
