@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--primary-color:#03a9f4;--card-background-color:#1c1c1c;--divider-color:#444;--secondary-background-color:#2a2a2a}
+body{margin:0;padding:24px;background:#111;font-family:Roboto,-apple-system,Helvetica,Arial,sans-serif;width:420px}
+.card{background:#1c1c1c;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.5);color:#e1e1e1;padding:8px 16px}
+.card h3{margin:8px 0 4px;font-weight:400;font-size:1.2em}
+</style>
+<body><div class="card"><h3>Living room</h3><div id="rows"></div></div>
+<script>
+// Test harness only: stand-in for ha-icon, which Home Assistant provides.
+customElements.define("ha-icon",class extends HTMLElement{static get observedAttributes(){return["icon"]}attributeChangedCallback(){this.textContent=(this.getAttribute("icon")||"").includes("outline")?"○":"●";this.style.fontSize="22px"}});
+</script>
+<script type="module">
+import {mockHass} from "./fixtures.mjs";
+import "../light-controls-row.js";
+const h=mockHass();
+h.states["light.bar"]={state:"on",attributes:{friendly_name:"Bar strip",supported_color_modes:["rgb","color_temp"],brightness:204,color_mode:"rgb",hs_color:[200,80],rgb_color:[51,176,255],min_color_temp_kelvin:2000,max_color_temp_kelvin:6500,color_temp_kelvin:null}};
+const rows=[
+ {entity:"light.lamp",show_color_sliders:true,show_color_picker:true,show_effect:true,buttons:[{name:"Red",service_data:{color_name:"red"}},{name:"Movie",service_data:{brightness_pct:15}}]},
+ {entity:"light.bar",show_color_sliders:true,expand:"always"},
+ {entity:"light.dimmer"},
+ {entity:"light.plain"},
+ {entity:"light.gone"},
+];
+const root=document.getElementById("rows");
+for(const c of rows){const el=document.createElement("light-controls-row");root.appendChild(el);el.setConfig(c);el.hass=h;}
+setTimeout(()=>document.title="ready",200);
+</script>
